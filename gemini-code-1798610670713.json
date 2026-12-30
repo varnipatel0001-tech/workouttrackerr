@@ -1,0 +1,63 @@
+{
+  "planName": "Weekly Workout Plan",
+  "days": {
+    "Monday": {
+      "focus": "Chest + Triceps",
+      "exercises": [
+        "Machine Chest Press",
+        "Incline Dumbbell Press",
+        "Cable Chest Fly",
+        "Rope Triceps Pushdown",
+        "Overhead Cable Triceps Extension"
+      ]
+    },
+    "Tuesday": {
+      "focus": "Back + Biceps",
+      "exercises": [
+        "Lat Pulldown",
+        "Chest-Supported Row",
+        "Seated Cable Row",
+        "Dumbbell Biceps Curl",
+        "Hammer Curl"
+      ]
+    },
+    "Wednesday": {
+      "focus": "Rest Day",
+      "exercises": []
+    },
+    "Thursday": {
+      "focus": "Shoulders + Abs",
+      "exercises": [
+        "Seated Dumbbell Shoulder Press",
+        "Dumbbell Lateral Raise",
+        "Reverse Pec Deck",
+        "Cable Crunch",
+        "Plank"
+      ]
+    },
+    "Friday": {
+      "focus": "Chest + Triceps",
+      "exercises": [
+        "Incline Chest Press Machine",
+        "Flat Dumbbell Press",
+        "Cable Chest Fly",
+        "Triceps Rope Pushdown",
+        "Single-Arm Cable Triceps Extension"
+      ]
+    },
+    "Saturday": {
+      "focus": "Back + Biceps",
+      "exercises": [
+        "Lat Pulldown",
+        "Seated Cable Row",
+        "Chest-Supported Row",
+        "Incline Dumbbell Curl",
+        "Cable Hammer Curl"
+      ]
+    },
+    "Sunday": {
+      "focus": "Rest Day",
+      "exercises": []
+    }
+  }
+}

@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Workout — Mobile Session Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
+          },
+          colors: {
+            apple: {
+              bg: '#F5F5F7',
+              card: '#FFFFFF',
+              text: '#1D1D1F',
+              muted: '#86868B',
+              border: '#E5E5EA',
+              blue: '#0071E3',
+              blueHover: '#0077ED',
+              emerald: '#34C759',
+              red: '#FF3B30',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #E8E8ED;
+      color: #1D1D1F;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        background-color: #F5F5F7;
+      }
+    }
+
+    /* Centered Mobile Phone Frame (max-width 430px, 9:16 portrait presentation on desktop) */
+    .phone-frame {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background-color: #F5F5F7;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 481px) {
+      .phone-frame {
+        margin: 24px auto;
+        min-height: min(860px, calc(100dvh - 48px));
+        border-radius: 40px;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.06),
+          0 24px 60px rgba(0, 0, 0, 0.14),
+          0 8px 20px rgba(0, 0, 0, 0.06);
+      }
+    }
+
+    /* Sticky Frosted Apple Header */
+    .frosted-header {
+      background: rgba(245, 245, 247, 0.85);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+    }
+
+    /* Subtle Apple-style card elevation */
+    .apple-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.025), 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    /* Segmented control */
+    .segmented-bg {
+      background: rgba(118, 118, 128, 0.12);
+    }
+
+    .segmented-active {
+      background: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Tactile Checkbox animation */
+    .check-circle {
+      transition: background-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                  border-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                  transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .exercise-row:active .check-circle {
+      transform: scale(0.88);
+    }
+    .check-icon {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      transition: stroke-dashoffset 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.04s;
+    }
+    .is-checked .check-icon {
+      stroke-dashoffset: 0;
+    }
+
+    /* Hide scrollbar for horizontal day strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Modal backdrop blur */
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Tooltip */
+    .chart-tooltip {
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    /* Smooth progress bar */
+    .progress-fill {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Bottom safe area */
+    .safe-bottom {
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#0071E3]/15 selection:text-[#0071E3]">
+
+  <!-- Mobile Phone Frame Container -->
+  <div class="phone-frame">
+
+    <!-- Compact Sticky Top Header -->
+    <header class="sticky top-0 z-30 frosted-header border-b border-black/[0.05] px-4 pt-3.5 pb-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-[24px] font-bold tracking-[-0.03em] leading-tight text-apple-text">
+            Workouts
+          </h1>
+        </div>
+
+        <!-- Compact Header Controls: Reset Icon + Edit Toggle -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="reset-week-btn"
+            type="button"
+            aria-label="Reset Week"
+            title="Reset Week"
+            class="w-9 h-9 rounded-full bg-white border border-apple-border/80 flex items-center justify-center text-apple-muted hover:text-apple-text active:scale-95 transition cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+
+          <button id="toggle-edit-btn"
+            type="button"
+            class="h-9 px-3.5 rounded-full text-[13px] font-medium transition-all active:scale-95 cursor-pointer bg-white border border-apple-border/80 text-apple-text hover:bg-[#F5F5F7] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <span id="edit-btn-label">Edit</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Scrollable Day Selector Strip -->
+      <nav aria-label="Days of the week" class="mt-3 -mx-4 px-4">
+        <div id="day-selector" class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <!-- Populated by JS -->
+        </div>
+      </nav>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main class="flex-1 px-4 pt-4 safe-bottom space-y-4">
+
+      <!-- Focused Workout Card for Selected Day -->
+      <section class="apple-card rounded-[24px] overflow-hidden" aria-live="polite">
+        <!-- Card Header -->
+        <div class="px-4 pt-4 pb-3.5 border-b border-apple-border/60">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <h2 id="selected-day-title" class="text-[20px] font-semibold tracking-[-0.02em] text-apple-text">
+                  Monday
+                </h2>
+                <span id="today-pill" class="hidden text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#0071E3]/10 text-[#0071E3]">
+                  Today
+                </span>
+              </div>
+
+              <!-- Muscle Group Subtitle (Normal vs Edit Mode) -->
+              <p id="selected-day-subtitle" class="text-[13px] text-apple-muted mt-0.5 truncate">
+                Chest + Triceps
+              </p>
+              <input id="edit-subtitle-input"
+                type="text"
+                placeholder="e.g., Chest + Triceps or Rest Day"
+                class="hidden mt-1.5 w-full text-[13px] text-apple-text bg-[#F5F5F7] border border-apple-border rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30 focus:border-[#0071E3] transition" />
+            </div>
+
+            <!-- Compact Percentage Pill -->
+            <span id="day-progress-pct" class="shrink-0 text-[13px] font-semibold tabular-nums px-2.5 py-1 rounded-full bg-[#F5F5F7] text-apple-text">
+              0%
+            </span>
+          </div>
+
+          <!-- Day Progress Bar -->
+          <div class="mt-3.5">
+            <div class="w-full h-1.5 bg-[#F2F2F7] rounded-full overflow-hidden">
+              <div id="day-progress-bar" class="progress-fill h-full bg-apple-blue rounded-full" style="width: 0%;"></div>
+            </div>
+            <p id="day-progress-label" class="text-[11px] font-medium text-apple-muted mt-1.5">
+              0 of 5 exercises completed
+            </p>
+          </div>
+        </div>
+
+        <!-- Thumb-Friendly Exercise List (min-height 56px per row) -->
+        <div id="exercise-list" class="divide-y divide-apple-border/55">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Inline Add Exercise Form (Edit Mode) -->
+        <div id="add-exercise-container" class="hidden px-4 py-3.5 bg-[#FAFAFC] border-t border-apple-border/60">
+          <form id="add-exercise-form" class="flex items-center gap-2">
+            <input id="new-exercise-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Add exercise..."
+              class="flex-1 min-w-0 text-[14px] bg-white border border-apple-border rounded-xl px-3 py-2.5 text-apple-text placeholder:text-apple-muted/80 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30 focus:border-[#0071E3] transition" />
+            <button type="submit"
+              class="shrink-0 px-4 py-2.5 rounded-xl bg-apple-blue hover:bg-apple-blueHover active:scale-95 text-white text-[14px] font-medium transition cursor-pointer">
+              Add
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Habit & Consistency Line Graph Card -->
+      <section class="apple-card rounded-[24px] p-4">
+        <div class="flex items-center justify-between gap-2 mb-3.5">
+          <div>
+            <h2 class="text-[17px] font-semibold tracking-[-0.02em] text-apple-text">
+              Habit Trend
+            </h2>
+            <p class="text-[12px] text-apple-muted" id="chart-subtitle">
+              This week (Mon–Sun)
+            </p>
+          </div>
+
+          <!-- Compact Segmented Control -->
+          <div class="segmented-bg p-0.5 rounded-xl inline-flex items-center shrink-0" role="tablist" aria-label="Chart timeframe">
+            <button id="toggle-weekly"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              class="segmented-active px-3 py-1 rounded-[9px] text-[12px] font-medium text-apple-text transition-all cursor-pointer">
+              Weekly
+            </button>
+            <button id="toggle-monthly"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="px-3 py-1 rounded-[9px] text-[12px] font-medium text-apple-muted hover:text-apple-text transition-all cursor-pointer">
+              Monthly
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact 3-Column Stat Pills -->
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <div class="rounded-2xl bg-[#F5F5F7]/80 px-2.5 py-2.5 text-center">
+            <p class="text-[10px] font-medium text-apple-muted uppercase tracking-wide">Week</p>
+            <p class="text-[17px] font-semibold tracking-[-0.02em] text-apple-text mt-0.5 tabular-nums" id="stat-weekly-pct">
+              0%
+            </p>
+          </div>
+          <div class="rounded-2xl bg-[#F5F5F7]/80 px-2.5 py-2.5 text-center">
+            <p class="text-[10px] font-medium text-apple-muted uppercase tracking-wide">Streak</p>
+            <p class="text-[17px] font-semibold tracking-[-0.02em] text-apple-text mt-0.5 tabular-nums">
+              <span id="stat-streak">0</span><span class="text-[11px] font-medium text-apple-muted ml-0.5">d</span>
+            </p>
+          </div>
+          <div class="rounded-2xl bg-[#F5F5F7]/80 px-2.5 py-2.5 text-center">
+            <p class="text-[10px] font-medium text-apple-muted uppercase tracking-wide">Today</p>
+            <p class="text-[17px] font-semibold tracking-[-0.02em] text-apple-text mt-0.5 tabular-nums" id="stat-done-today">
+              0/0
+            </p>
+          </div>
+        </div>
+
+        <!-- Responsive SVG Line Chart -->
+        <div class="relative w-full h-[180px]" id="chart-container">
+          <svg id="habit-chart-svg" class="w-full h-full overflow-visible" aria-label="Habit consistency line graph"></svg>
+          <!-- Touch/Hover Tooltip -->
+          <div id="chart-tooltip"
+            class="chart-tooltip opacity-0 absolute z-10 bg-apple-text text-white text-[11px] font-medium px-2.5 py-1.5 rounded-lg shadow-lg whitespace-nowrap -translate-x-1/2 -translate-y-full -mt-2.5">
+            <div id="tooltip-label" class="text-[10px] text-white/70 leading-tight"></div>
+            <div id="tooltip-value" class="font-semibold tabular-nums leading-tight mt-0.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal Device Footer Note -->
+      <p class="text-center text-[11px] text-apple-muted pt-1 pb-2">
+        Auto-saved locally on this device
+      </p>
+    </main>
+
+    <!-- Custom Reset Week Confirmation Modal -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+      <div class="bg-white rounded-3xl max-w-[320px] w-full p-5 shadow-2xl border border-black/5 text-center">
+        <div class="w-10 h-10 rounded-full bg-apple-red/10 text-apple-red flex items-center justify-center mx-auto mb-3">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </div>
+        <h3 id="reset-modal-title" class="text-[17px] font-semibold text-apple-text">Reset This Week?</h3>
+        <p class="text-[13px] text-apple-muted mt-1.5 leading-relaxed">
+          Unchecks all exercises for Mon–Sun. Your custom list and past history stay saved.
+        </p>
+        <div class="flex items-center gap-2 mt-5">
+          <button id="cancel-reset-btn"
+            type="button"
+            class="flex-1 py-2.5 px-3 rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[14px] font-medium text-apple-text transition cursor-pointer">
+            Cancel
+          </button>
+          <button id="confirm-reset-btn"
+            type="button"
+            class="flex-1 py-2.5 px-3 rounded-xl bg-apple-red hover:opacity-90 text-[14px] font-medium text-white transition cursor-pointer">
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+      <div class="bg-[#1D1D1F]/92 backdrop-blur-md text-white text-[13px] font-medium px-4 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+        <span class="w-1.5 h-1.5 rounded-full bg-apple-emerald"></span>
+        <span id="toast-message">Saved</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'apple_workout_tracker_v1';
+      const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      const DAY_SHORT = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
+      const DAY_FULL = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+
+      function getTodayKey() {
+        const jsDay = new Date().getDay();
+        const map = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+        return map[jsDay];
+      }
+
+      function formatDateISO(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function uid() {
+        return 'ex_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      }
+
+      // Exact revised weekly workout plan
+      function createDefaultPlan() {
+        return {
+          mon: {
+            subtitle: 'Chest + Triceps',
+            exercises: [
+              { id: uid(), name: 'Machine Chest Press', completed: false },
+              { id: uid(), name: 'Incline Dumbbell Press', completed: false },
+              { id: uid(), name: 'Cable Chest Fly', completed: false },
+              { id: uid(), name: 'Rope Triceps Pushdown', completed: false },
+              { id: uid(), name: 'Overhead Cable Triceps Extension', completed: false },
+            ]
+          },
+          tue: {
+            subtitle: 'Back + Biceps',
+            exercises: [
+              { id: uid(), name: 'Lat Pulldown', completed: false },
+              { id: uid(), name: 'Chest-Supported Row', completed: false },
+              { id: uid(), name: 'Seated Cable Row', completed: false },
+              { id: uid(), name: 'Dumbbell Biceps Curl', completed: false },
+              { id: uid(), name: 'Hammer Curl', completed: false },
+            ]
+          },
+          wed: {
+            subtitle: 'Rest Day',
+            exercises: []
+          },
+          thu: {
+            subtitle: 'Shoulders + Abs',
+            exercises: [
+              { id: uid(), name: 'Seated Dumbbell Shoulder Press', completed: false },
+              { id: uid(), name: 'Dumbbell Lateral Raise', completed: false },
+              { id: uid(), name: 'Reverse Pec Deck', completed: false },
+              { id: uid(), name: 'Cable Crunch', completed: false },
+              { id: uid(), name: 'Plank', completed: false },
+            ]
+          },
+          fri: {
+            subtitle: 'Chest + Triceps',
+            exercises: [
+              { id: uid(), name: 'Incline Chest Press Machine', completed: false },
+              { id: uid(), name: 'Flat Dumbbell Press', completed: false },
+              { id: uid(), name: 'Cable Chest Fly', completed: false },
+              { id: uid(), name: 'Triceps Rope Pushdown', completed: false },
+              { id: uid(), name: 'Single-Arm Cable Triceps Extension', completed: false },
+            ]
+          },
+          sat: {
+            subtitle: 'Back + Biceps',
+            exercises: [
+              { id: uid(), name: 'Lat Pulldown', completed: false },
+              { id: uid(), name: 'Seated Cable Row', completed: false },
+              { id: uid(), name: 'Chest-Supported Row', completed: false },
+              { id: uid(), name: 'Incline Dumbbell Curl', completed: false },
+              { id: uid(), name: 'Cable Hammer Curl', completed: false },
+            ]
+          },
+          sun: {
+            subtitle: 'Rest Day',
+            exercises: []
+          }
+        };
+      }
+
+      // Realistic baseline monthly history for the past 29 days
+      function createSeedHistory() {
+        const history = {};
+        const today = new Date();
+        const baselinePercentages = [
+          100, 80, 100, 100, 60, 100, 80,
+          100, 100, 80, 100, 100, 80, 60,
+          100, 80, 100, 100, 100, 80, 100,
+          80, 100, 100, 60, 100, 100, 80, 100
+        ];
+        for (let i = 29; i >= 1; i--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          const jsDay = d.getDay();
+          const key = formatDateISO(d);
+          history[key] = (jsDay === 0 || jsDay === 3)
+            ? 0
+            : baselinePercentages[(29 - i) % baselinePercentages.length];
+        }
+        return history;
+      }
+
+      let state = {
+        plan: createDefaultPlan(),
+        history: createSeedHistory(),
+        selectedDay: getTodayKey(),
+        isEditMode: false,
+        chartMode: 'weekly',
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.plan) state.plan = parsed.plan;
+          if (parsed && parsed.history) state.history = parsed.history;
+        } catch (err) {
+          console.warn('Could not load saved workout state:', err);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            plan: state.plan,
+            history: state.history,
+          }));
+        } catch (err) {
+          console.warn('Could not save workout state:', err);
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-message').textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 1700);
+      }
+
+      function getDayStats(dayKey) {
+        const day = state.plan[dayKey];
+        if (!day || !Array.isArray(day.exercises)) {
+          return { completed: 0, total: 0, pct: 0 };
+        }
+        const total = day.exercises.length;
+        const completed = day.exercises.filter(e => e.completed).length;
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        return { completed, total, pct };
+      }
+
+      function getWeeklyStats() {
+        let completed = 0;
+        let total = 0;
+        DAY_KEYS.forEach(k => {
+          const s = getDayStats(k);
+          completed += s.completed;
+          total += s.total;
+        });
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        return { completed, total, pct };
+      }
+
+      function syncTodayHistory() {
+        const todayKey = getTodayKey();
+        const stats = getDayStats(todayKey);
+        state.history[formatDateISO(new Date())] = stats.pct;
+      }
+
+      function calculateStreak() {
+        let streak = 0;
+        const today = new Date();
+        const todayIso = formatDateISO(today);
+        const startOffset = (state.history[todayIso] || 0) > 0 ? 0 : 1;
+
+        for (let i = startOffset; i < 60; i++) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          const iso = formatDateISO(d);
+          const val = state.history[iso];
+          const jsDay = d.getDay();
+          const isRest = (jsDay === 0 || jsDay === 3) && (val === 0 || val === undefined);
+
+          if (val !== undefined && val > 0) {
+            streak++;
+          } else if (isRest && i > 0) {
+            continue;
+          } else {
+            break;
+          }
+        }
+        return streak;
+      }
+
+      function renderHeader() {
+        // Date and day label removed per user preference
+      }
+
+      function renderDaySelector() {
+        const container = document.getElementById('day-selector');
+        const todayKey = getTodayKey();
+        container.innerHTML = '';
+
+        DAY_KEYS.forEach(key => {
+          const stats = getDayStats(key);
+          const isSelected = key === state.selectedDay;
+          const isToday = key === todayKey;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'flex-1 min-w-[46px] h-[52px] flex flex-col items-center justify-center rounded-2xl transition-all duration-150 cursor-pointer border active:scale-95',
+            isSelected
+              ? 'bg-apple-text text-white border-apple-text shadow-sm'
+              : 'bg-white text-apple-text border-apple-border/70 hover:border-apple-border'
+          ].join(' ');
+
+          let dotClass = 'bg-transparent';
+          if (stats.total === 0) {
+            dotClass = isSelected ? 'bg-white/25' : 'bg-[#D1D1D6]/70';
+          } else if (stats.completed === stats.total) {
+            dotClass = 'bg-apple-emerald';
+          } else if (stats.completed > 0) {
+            dotClass = isSelected ? 'bg-white' : 'bg-apple-blue';
+          } else {
+            dotClass = isSelected ? 'bg-white/35' : 'bg-[#D1D1D6]';
+          }
+
+          btn.innerHTML = `
+            <span class="text-[11px] font-semibold uppercase tracking-wide ${isSelected ? 'text-white/85' : 'text-apple-muted'}">${DAY_SHORT[key]}</span>
+            <span class="w-1.5 h-1.5 rounded-full mt-1.5 ${dotClass}"></span>
+            ${isToday ? '<span class="sr-only">(Today)</span>' : ''}
+          `;
+
+          btn.addEventListener('click', () => {
+            if (state.selectedDay !== key) {
+              state.selectedDay = key;
+              state.isEditMode = false;
+              renderAll();
+            }
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      function renderWorkoutCard() {
+        const dayKey = state.selectedDay;
+        const dayData = state.plan[dayKey];
+        const stats = getDayStats(dayKey);
+        const isToday = dayKey === getTodayKey();
+
+        document.getElementById('selected-day-title').textContent = DAY_FULL[dayKey];
+        document.getElementById('today-pill').classList.toggle('hidden', !isToday);
+
+        const subtitleEl = document.getElementById('selected-day-subtitle');
+        const subtitleInput = document.getElementById('edit-subtitle-input');
+        subtitleEl.textContent = dayData.subtitle || (stats.total === 0 ? 'Rest Day' : 'Workout');
+        subtitleEl.classList.toggle('hidden', state.isEditMode);
+        subtitleInput.classList.toggle('hidden', !state.isEditMode);
+        if (state.isEditMode) {
+          subtitleInput.value = dayData.subtitle || '';
+        }
+
+        const editBtn = document.getElementById('toggle-edit-btn');
+        const editLabel = document.getElementById('edit-btn-label');
+        if (state.isEditMode) {
+          editLabel.textContent = 'Done';
+          editBtn.className = 'h-9 px-4 rounded-full text-[13px] font-semibold transition-all active:scale-95 cursor-pointer bg-apple-blue text-white hover:bg-apple-blueHover shadow-sm';
+        } else {
+          editLabel.textContent = 'Edit';
+          editBtn.className = 'h-9 px-3.5 rounded-full text-[13px] font-medium transition-all active:scale-95 cursor-pointer bg-white border border-apple-border/80 text-apple-text hover:bg-[#F5F5F7] shadow-[0_1px_2px_rgba(0,0,0,0.03)]';
+        }
+
+        const progressLabel = document.getElementById('day-progress-label');
+        const progressPct = document.getElementById('day-progress-pct');
+        const progressBar = document.getElementById('day-progress-bar');
+
+        if (stats.total === 0) {
+          progressLabel.textContent = 'No exercises scheduled';
+          progressPct.textContent = 'Rest';
+          progressPct.className = 'shrink-0 text-[12px] font-semibold px-2.5 py-1 rounded-full bg-[#F5F5F7] text-apple-muted';
+          progressBar.style.width = '0%';
+          progressBar.className = 'progress-fill h-full bg-apple-muted/30 rounded-full';
+        } else {
+          progressLabel.textContent = `${stats.completed} of ${stats.total} completed`;
+          progressPct.textContent = `${stats.pct}%`;
+          progressPct.className = stats.pct === 100
+            ? 'shrink-0 text-[12px] font-semibold tabular-nums px-2.5 py-1 rounded-full bg-apple-emerald/15 text-[#1F9D45]'
+            : 'shrink-0 text-[12px] font-semibold tabular-nums px-2.5 py-1 rounded-full bg-[#F5F5F7] text-apple-text';
+          progressBar.style.width = `${stats.pct}%`;
+          progressBar.className = `progress-fill h-full rounded-full ${stats.pct === 100 ? 'bg-apple-emerald' : 'bg-apple-blue'}`;
+        }
+
+        const listEl = document.getElementById('exercise-list');
+        listEl.innerHTML = '';
+
+        if (dayData.exercises.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'px-4 py-10 text-center';
+          empty.innerHTML = `
+            <div class="w-11 h-11 rounded-2xl bg-[#F5F5F7] flex items-center justify-center mx-auto mb-2.5 text-apple-muted">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+              </svg>
+            </div>
+            <p class="text-[15px] font-medium text-apple-text">Rest &amp; Recovery</p>
+            <p class="text-[12px] text-apple-muted mt-0.5">Tap <strong>Edit</strong> above to add exercises.</p>
+          `;
+          listEl.appendChild(empty);
+        } else {
+          dayData.exercises.forEach((exercise) => {
+            const row = document.createElement('div');
+            row.className = [
+              'exercise-row group min-h-[56px] flex items-center gap-3.5 px-4 py-3 transition-colors',
+              state.isEditMode ? 'hover:bg-[#FAFAFC]' : 'active:bg-[#F5F5F7] cursor-pointer select-none',
+              exercise.completed ? 'is-checked' : ''
+            ].join(' ');
+
+            if (!state.isEditMode) {
+              row.innerHTML = `
+                <button type="button"
+                  aria-label="Mark ${escapeHtml(exercise.name)} as ${exercise.completed ? 'incomplete' : 'complete'}"
+                  aria-pressed="${exercise.completed}"
+                  class="check-circle shrink-0 w-7 h-7 rounded-full border-[1.75px] flex items-center justify-center ${
+                    exercise.completed
+                      ? 'bg-apple-emerald border-apple-emerald text-white'
+                      : 'bg-white border-[#C7C7CC] text-transparent'
+                  }">
+                  <svg class="check-icon w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </button>
+                <span class="flex-1 text-[15px] leading-snug transition-all duration-200 ${
+                  exercise.completed
+                    ? 'line-through text-apple-muted decoration-[#86868B]/60'
+                    : 'text-apple-text font-medium'
+                }">${escapeHtml(exercise.name)}</span>
+              `;
+              row.addEventListener('click', () => {
+                exercise.completed = !exercise.completed;
+                syncTodayHistory();
+                saveState();
+                renderAll();
+              });
+            } else {
+              row.innerHTML = `
+                <span class="flex-1 text-[15px] font-medium text-apple-text">${escapeHtml(exercise.name)}</span>
+                <button type="button"
+                  aria-label="Remove ${escapeHtml(exercise.name)}"
+                  class="remove-ex-btn shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-apple-red bg-apple-red/10 active:bg-apple-red active:text-white transition-colors cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"/>
+                  </svg>
+                </button>
+              `;
+              row.querySelector('.remove-ex-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                dayData.exercises = dayData.exercises.filter(item => item.id !== exercise.id);
+                syncTodayHistory();
+                saveState();
+                renderAll();
+                showToast('Exercise removed');
+              });
+            }
+
+            listEl.appendChild(row);
+          });
+        }
+
+        document.getElementById('add-exercise-container').classList.toggle('hidden', !state.isEditMode);
+      }
+
+      function renderStats() {
+        const weekly = getWeeklyStats();
+        const todayStats = getDayStats(getTodayKey());
+        const streak = calculateStreak();
+
+        document.getElementById('stat-weekly-pct').textContent = `${weekly.pct}%`;
+        document.getElementById('stat-streak').textContent = streak;
+        document.getElementById('stat-done-today').textContent = `${todayStats.completed}/${todayStats.total}`;
+      }
+
+      function getChartData() {
+        if (state.chartMode === 'weekly') {
+          return DAY_KEYS.map(key => {
+            const s = getDayStats(key);
+            return {
+              label: DAY_SHORT[key],
+              fullLabel: `${DAY_FULL[key]} • ${s.completed}/${s.total}`,
+              value: s.total > 0 ? s.pct : 0,
+              isRest: s.total === 0
+            };
+          });
+        } else {
+          const pts = [];
+          const today = new Date();
+          for (let i = 29; i >= 0; i--) {
+            const d = new Date(today);
+            d.setDate(today.getDate() - i);
+            const iso = formatDateISO(d);
+            const shortDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            const val = state.history[iso] !== undefined ? state.history[iso] : 0;
+            pts.push({
+              label: (i === 0 || i === 29 || i === 15) ? shortDate : '',
+              fullLabel: shortDate,
+              value: val,
+              isRest: false
+            });
+          }
+          return pts;
+        }
+      }
+
+      function createSmoothPath(points) {
+        if (points.length === 0) return '';
+        if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+
+        let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+        for (let i = 0; i < points.length - 1; i++) {
+          const p0 = points[i === 0 ? i : i - 1];
+          const p1 = points[i];
+          const p2 = points[i + 1];
+          const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
+
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = p1.y + (p2.y - p0.y) / 6;
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+          d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        }
+        return d;
+      }
+
+      function renderChart() {
+        const container = document.getElementById('chart-container');
+        const svg = document.getElementById('habit-chart-svg');
+        const tooltip = document.getElementById('chart-tooltip');
+        const tooltipLabel = document.getElementById('tooltip-label');
+        const tooltipValue = document.getElementById('tooltip-value');
+
+        const width = container.clientWidth || 340;
+        const height = container.clientHeight || 180;
+        const pad = { top: 16, right: 12, bottom: 26, left: 32 };
+        const plotW = Math.max(width - pad.left - pad.right, 100);
+        const plotH = Math.max(height - pad.top - pad.bottom, 60);
+
+        const data = getChartData();
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.innerHTML = '';
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const makeEl = (tag, attrs = {}) => {
+          const el = document.createElementNS(ns, tag);
+          Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+          return el;
+        };
+
+        const defs = makeEl('defs');
+        const grad = makeEl('linearGradient', { id: 'lineAreaGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
+        grad.appendChild(makeEl('stop', { offset: '0%', 'stop-color': '#0071E3', 'stop-opacity': '0.16' }));
+        grad.appendChild(makeEl('stop', { offset: '100%', 'stop-color': '#0071E3', 'stop-opacity': '0.0' }));
+        defs.appendChild(grad);
+        svg.appendChild(defs);
+
+        [0, 50, 100].forEach(val => {
+          const y = pad.top + plotH - (val / 100) * plotH;
+          svg.appendChild(makeEl('line', {
+            x1: pad.left,
+            y1: y,
+            x2: width - pad.right,
+            y2: y,
+            stroke: '#E5E5EA',
+            'stroke-width': '1',
+            'stroke-dasharray': val === 0 ? 'none' : '3 3'
+          }));
+
+          const text = makeEl('text', {
+            x: pad.left - 6,
+            y: y + 3.5,
+            'text-anchor': 'end',
+            fill: '#86868B',
+            'font-size': '10',
+            'font-weight': '500'
+          });
+          text.textContent = `${val}%`;
+          svg.appendChild(text);
+        });
+
+        const stepX = data.length > 1 ? plotW / (data.length - 1) : 0;
+        const points = data.map((d, i) => ({
+          x: pad.left + i * stepX,
+          y: pad.top + plotH - (Math.max(0, Math.min(100, d.value)) / 100) * plotH,
+          raw: d
+        }));
+
+        const linePathD = createSmoothPath(points);
+        const areaPathD = `${linePathD} L ${points[points.length - 1].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`;
+
+        svg.appendChild(makeEl('path', { d: areaPathD, fill: 'url(#lineAreaGrad)' }));
+        svg.appendChild(makeEl('path', {
+          d: linePathD,
+          fill: 'none',
+          stroke: '#0071E3',
+          'stroke-width': '2.25',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        }));
+
+        points.forEach((pt) => {
+          if (pt.raw.label) {
+            const lbl = makeEl('text', {
+              x: pt.x,
+              y: height - 6,
+              'text-anchor': 'middle',
+              fill: '#86868B',
+              'font-size': '10',
+              'font-weight': '500'
+            });
+            lbl.textContent = pt.raw.label;
+            svg.appendChild(lbl);
+          }
+
+          const showDot = state.chartMode === 'weekly' || pt.raw.label !== '';
+          const dot = makeEl('circle', {
+            cx: pt.x,
+            cy: pt.y,
+            r: showDot ? '3.5' : '2',
+            fill: pt.raw.value === 100 ? '#34C759' : '#FFFFFF',
+            stroke: pt.raw.value === 100 ? '#34C759' : '#0071E3',
+            'stroke-width': '2'
+          });
+          svg.appendChild(dot);
+
+          const hit = makeEl('circle', {
+            cx: pt.x,
+            cy: pt.y,
+            r: state.chartMode === 'weekly' ? '18' : '12',
+            fill: 'transparent',
+            class: 'cursor-pointer'
+          });
+
+          const showTip = () => {
+            dot.setAttribute('r', '5.5');
+            tooltipLabel.textContent = pt.raw.fullLabel;
+            tooltipValue.textContent = pt.raw.isRest ? 'Rest Day' : `${pt.raw.value}% done`;
+            // Keep tooltip safely inside mobile card bounds
+            const clampedX = Math.max(46, Math.min(width - 46, pt.x));
+            tooltip.style.left = `${clampedX}px`;
+            tooltip.style.top = `${pt.y}px`;
+            tooltip.classList.remove('opacity-0');
+            tooltip.classList.add('opacity-100');
+          };
+
+          const hideTip = () => {
+            dot.setAttribute('r', showDot ? '3.5' : '2');
+            tooltip.classList.add('opacity-0');
+            tooltip.classList.remove('opacity-100');
+          };
+
+          hit.addEventListener('mouseenter', showTip);
+          hit.addEventListener('mouseleave', hideTip);
+          hit.addEventListener('touchstart', showTip, { passive: true });
+          hit.addEventListener('touchend', () => setTimeout(hideTip, 1200), { passive: true });
+
+          svg.appendChild(hit);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderDaySelector();
+        renderWorkoutCard();
+        renderStats();
+        renderChart();
+      }
+
+      // Event Listeners
+      document.getElementById('toggle-edit-btn').addEventListener('click', () => {
+        if (state.isEditMode) {
+          const newSub = document.getElementById('edit-subtitle-input').value.trim();
+          if (newSub) state.plan[state.selectedDay].subtitle = newSub;
+          saveState();
+        }
+        state.isEditMode = !state.isEditMode;
+        renderAll();
+      });
+
+      document.getElementById('add-exercise-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('new-exercise-input');
+        const name = input.value.trim();
+        if (!name) return;
+
+        state.plan[state.selectedDay].exercises.push({
+          id: uid(),
+          name,
+          completed: false
+        });
+        input.value = '';
+        syncTodayHistory();
+        saveState();
+        renderAll();
+        showToast('Exercise added');
+      });
+
+      const btnWeekly = document.getElementById('toggle-weekly');
+      const btnMonthly = document.getElementById('toggle-monthly');
+
+      function setChartMode(mode) {
+        state.chartMode = mode;
+        const isWeekly = mode === 'weekly';
+        btnWeekly.setAttribute('aria-selected', isWeekly);
+        btnMonthly.setAttribute('aria-selected', !isWeekly);
+
+        btnWeekly.className = isWeekly
+          ? 'segmented-active px-3 py-1 rounded-[9px] text-[12px] font-medium text-apple-text transition-all cursor-pointer'
+          : 'px-3 py-1 rounded-[9px] text-[12px] font-medium text-apple-muted hover:text-apple-text transition-all cursor-pointer';
+
+        btnMonthly.className = !isWeekly
+          ? 'segmented-active px-3 py-1 rounded-[9px] text-[12px] font-medium text-apple-text transition-all cursor-pointer'
+          : 'px-3 py-1 rounded-[9px] text-[12px] font-medium text-apple-muted hover:text-apple-text transition-all cursor-pointer';
+
+        document.getElementById('chart-subtitle').textContent = isWeekly
+          ? 'This week (Mon–Sun)'
+          : 'Last 30 days';
+
+        renderChart();
+      }
+
+      btnWeekly.addEventListener('click', () => setChartMode('weekly'));
+      btnMonthly.addEventListener('click', () => setChartMode('monthly'));
+
+      const resetModal = document.getElementById('reset-modal');
+      document.getElementById('reset-week-btn').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+      });
+      document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+      });
+      resetModal.addEventListener('click', (e) => {
+        if (e.target === resetModal) resetModal.classList.add('hidden');
+      });
+      document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+        DAY_KEYS.forEach(k => {
+          state.plan[k].exercises.forEach(ex => { ex.completed = false; });
+        });
+        syncTodayHistory();
+        saveState();
+        resetModal.classList.add('hidden');
+        renderAll();
+        showToast('Week reset');
+      });
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderChart, 100);
+      });
+
+      loadState();
+      syncTodayHistory();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
